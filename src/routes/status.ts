@@ -9,12 +9,9 @@ type Deps = {
   readonly palette: ColorPalette;
 };
 
-/**
- * GET /status — returns current traffic-light availability.
- * Requires X-API-Key header.
- */
+/** GET /status — returns current traffic-light availability. */
 export const registerStatusRoute = (fastify: FastifyInstance, deps: Deps): void => {
-  fastify.get('/status', { preHandler: [fastify.authenticate] }, async () => {
+  fastify.get('/status', async () => {
     const result = await computeStatus({
       calendar: deps.calendar,
       calendarId: deps.calendarId,

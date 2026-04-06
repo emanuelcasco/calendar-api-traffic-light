@@ -4,7 +4,7 @@ Small local HTTP service that reads your Google Calendar and exposes:
 
 - `GET /status` — traffic-light availability (red / yellow / green)
 - `GET /summary/weekly` — hours per category (Google event color) since Monday 00:00 local
-- `GET /health` — liveness check (no auth)
+- `GET /health` — liveness check
 
 Designed for a single user on the LAN (e.g. an ESP32 that drives a physical status light).
 
@@ -38,7 +38,7 @@ npm install
 
 ```bash
 cp .env.example .env
-# fill in GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, pick a long random API_KEY
+# fill in GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
 ```
 
 ### 4. Obtain refresh token (one-time)
@@ -64,14 +64,9 @@ Server listens on `HOST:PORT` (default `0.0.0.0:3000`).
 ## Usage
 
 ```bash
-# Liveness (no auth)
 curl http://localhost:3000/health
-
-# Status
-curl -H "X-API-Key: $API_KEY" http://localhost:3000/status
-
-# Weekly summary
-curl -H "X-API-Key: $API_KEY" http://localhost:3000/summary/weekly
+curl http://localhost:3000/status
+curl http://localhost:3000/summary/weekly
 ```
 
 ### Example responses
@@ -115,12 +110,10 @@ curl -H "X-API-Key: $API_KEY" http://localhost:3000/summary/weekly
 #include <HTTPClient.h>
 
 const char* API_URL = "http://192.168.1.42:3000/status";
-const char* API_KEY = "your-api-key-here";
 
 void loop() {
   HTTPClient http;
   http.begin(API_URL);
-  http.addHeader("X-API-Key", API_KEY);
   int code = http.GET();
   if (code == 200) {
     String body = http.getString();
@@ -163,7 +156,6 @@ Run `./scripts/deploy.sh --help` for all options.
 | `GOOGLE_CLIENT_ID`     | yes      | —         | From Google Cloud Console                                                       |
 | `GOOGLE_CLIENT_SECRET` | yes      | —         | From Google Cloud Console                                                       |
 | `GOOGLE_REFRESH_TOKEN` | yes      | —         | From `npm run authorize`                                                        |
-| `API_KEY`              | yes      | —         | ≥16 chars, used in `X-API-Key` header                                           |
 | `CALENDAR_ID`          | no       | `primary` | Calendar to read                                                                |
 | `HOST`                 | no       | `0.0.0.0` | `0.0.0.0` exposes on LAN                                                        |
 | `PORT`                 | no       | `3000`    |                                                                                 |

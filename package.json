@@ -6,8 +6,9 @@
   "main": "dist/src/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "deploy": "./scripts/deploy.sh --env .env",
     "start": "node dist/src/server.js",
-    "build": "tsc",
+    "build": "node --max-old-space-size=2048 node_modules/.bin/tsc",
     "typecheck": "tsc --noEmit",
     "authorize": "tsx scripts/authorize.ts"
   },
@@ -23,7 +24,6 @@
     "date-fns-tz": "^3.2.0",
     "dotenv": "^17.4.1",
     "fastify": "^5.8.4",
-    "fastify-plugin": "^5.1.0",
     "googleapis": "^171.4.0",
     "zod": "^4.3.6"
   },

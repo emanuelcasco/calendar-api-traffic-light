@@ -4,7 +4,6 @@ import Fastify from 'fastify';
 import { buildCalendarClientFromConfig } from './auth/google-client.js';
 import { buildCategoriesFromPalette, fetchColorPalette } from './calendar/colors.js';
 import { loadConfig } from './config.js';
-import apiKeyAuth from './plugins/api-key-auth.js';
 import { registerStatusRoute } from './routes/status.js';
 import { registerSummaryRoute } from './routes/summary.js';
 
@@ -22,8 +21,6 @@ const start = async (): Promise<void> => {
     root: resolve(process.cwd(), 'public'),
     prefix: '/',
   });
-
-  await fastify.register(apiKeyAuth, { apiKey: config.apiKey });
 
   registerStatusRoute(fastify, { calendar, calendarId: config.calendarId, palette });
   registerSummaryRoute(fastify, {

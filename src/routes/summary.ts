@@ -11,12 +11,9 @@ type Deps = {
   readonly palette: ColorPalette;
 };
 
-/**
- * GET /summary/weekly — returns hours per category since Monday 00:00 local time.
- * Requires X-API-Key header.
- */
+/** GET /summary/weekly — returns hours per category since Monday 00:00 local time. */
 export const registerSummaryRoute = (fastify: FastifyInstance, deps: Deps): void => {
-  fastify.get('/summary/weekly', { preHandler: [fastify.authenticate] }, async () => {
+  fastify.get('/summary/weekly', async () => {
     const result = await computeWeeklySummary({
       calendar: deps.calendar,
       calendarId: deps.calendarId,

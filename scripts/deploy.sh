@@ -66,7 +66,7 @@ ssh -o ConnectTimeout=5 "$DEPLOY_HOST" "true" || fail "Cannot reach ${DEPLOY_HOS
 ok "SSH OK"
 
 info "Checking Docker on remote..."
-ssh "$DEPLOY_HOST" "docker info > /dev/null 2>&1" || fail "Docker is not running on ${DEPLOY_HOST}."
+ssh "$DEPLOY_HOST" "bash -lc 'docker info > /dev/null 2>&1'" || fail "Docker is not running on ${DEPLOY_HOST}."
 ok "Docker OK"
 
 # ── Sync files ────────────────────────────────────────────────
@@ -92,7 +92,7 @@ fi
 # ── Build & restart ───────────────────────────────────────────
 info "Building and restarting containers..."
 
-ssh "$DEPLOY_HOST" "cd ${DEPLOY_PATH} && docker compose up -d --build --remove-orphans" \
+ssh "$DEPLOY_HOST" "bash -lc 'cd ${DEPLOY_PATH} && docker compose up -d --build --remove-orphans'" \
   || fail "Docker compose failed."
 
 ok "Containers started"
@@ -113,5 +113,5 @@ while (( elapsed < HEALTH_TIMEOUT )); do
 done
 
 warn "Health check timed out. Showing recent logs:"
-ssh "$DEPLOY_HOST" "cd ${DEPLOY_PATH} && docker compose logs --tail=30"
+ssh "$DEPLOY_HOST" "bash -lc 'cd ${DEPLOY_PATH} && docker compose logs --tail=30'"
 fail "Deploy may have failed — check logs above."

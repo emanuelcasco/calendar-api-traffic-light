@@ -7,7 +7,6 @@ export type Config = {
   readonly googleClientId: string;
   readonly googleClientSecret: string;
   readonly googleRefreshToken: string;
-  readonly apiKey: string;
   readonly calendarId: string;
   readonly host: string;
   readonly port: number;
@@ -18,7 +17,6 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().min(1, 'GOOGLE_CLIENT_ID is required'),
   GOOGLE_CLIENT_SECRET: z.string().min(1, 'GOOGLE_CLIENT_SECRET is required'),
   GOOGLE_REFRESH_TOKEN: z.string().min(1, 'GOOGLE_REFRESH_TOKEN is required (run `npm run authorize` to obtain)'),
-  API_KEY: z.string().min(16, 'API_KEY must be at least 16 characters'),
   CALENDAR_ID: z.string().default('primary'),
   HOST: z.string().default('0.0.0.0'),
   PORT: z.coerce.number().int().positive().default(3000),
@@ -43,7 +41,6 @@ export const loadConfig = (): Config => {
     googleClientId: env.GOOGLE_CLIENT_ID,
     googleClientSecret: env.GOOGLE_CLIENT_SECRET,
     googleRefreshToken: env.GOOGLE_REFRESH_TOKEN,
-    apiKey: env.API_KEY,
     calendarId: env.CALENDAR_ID,
     host: env.HOST,
     port: env.PORT,
