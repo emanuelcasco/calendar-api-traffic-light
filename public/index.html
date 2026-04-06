@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calendar Status</title>
+    <style>
+      :root {
+        --bg: #0f1115;
+        --bg-card: #181b22;
+        --bg-elev: #1f232c;
+        --border: #2a2f3a;
+        --text: #e7e9ee;
+        --text-dim: #8a91a1;
+        --text-faint: #5a6070;
+        --red: #ff5a5f;
+        --yellow: #f5c518;
+        --green: #33c27f;
+        --accent: #6ea8ff;
+        --radius: 12px;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        padding: 32px 20px;
+        -webkit-font-smoothing: antialiased;
+      }
+      .container { max-width: 760px; margin: 0 auto; }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 28px;
+      }
+      h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+      .refresh-btn {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        color: var(--text-dim);
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.15s;
+        font-family: inherit;
+      }
+      .refresh-btn:hover { color: var(--text); border-color: var(--text-faint); }
+      .refresh-btn:active { transform: scale(0.97); }
+      .refresh-btn.spinning svg { animation: spin 0.8s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      .card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        margin-bottom: 20px;
+      }
+      .card-title {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-faint);
+        margin-bottom: 16px;
+        font-weight: 600;
+      }
+
+      /* Traffic light */
+      .status-row { display: flex; align-items: center; gap: 28px; }
+      .lights { display: flex; flex-direction: column; gap: 10px; }
+      .light {
+        width: 48px; height: 48px; border-radius: 50%;
+        background: #252933; opacity: 0.25;
+        transition: all 0.3s;
+        border: 2px solid transparent;
+      }
+      .light.red    { background: var(--red); }
+      .light.yellow { background: var(--yellow); }
+      .light.green  { background: var(--green); }
+      .light.active { opacity: 1; box-shadow: 0 0 24px currentColor; }
+      .light.red.active    { color: var(--red); }
+      .light.yellow.active { color: var(--yellow); }
+      .light.green.active  { color: var(--green); }
+
+      .status-text { flex: 1; }
+      .status-label {
+        font-size: 28px; font-weight: 600; letter-spacing: -0.02em;
+        margin-bottom: 6px;
+      }
+      .status-label.red    { color: var(--red); }
+      .status-label.yellow { color: var(--yellow); }
+      .status-label.green  { color: var(--green); }
+      .status-detail { color: var(--text-dim); font-size: 14px; line-height: 1.5; }
+      .status-detail strong { color: var(--text); font-weight: 500; }
+
+      /* Summary */
+      .summary-head {
+        display: flex; justify-content: space-between; align-items: baseline;
+        margin-bottom: 20px;
+      }
+      .summary-total { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; }
+      .summary-range { color: var(--text-dim); font-size: 13px; }
+
+      .stacked-bar {
+        display: flex; height: 10px; border-radius: 6px; overflow: hidden;
+        background: var(--bg-elev); margin-bottom: 20px;
+      }
+      .stacked-bar > div { transition: width 0.3s; }
+
+      .cat-list { display: flex; flex-direction: column; gap: 10px; }
+      .cat-row {
+        display: grid;
+        grid-template-columns: 14px 1fr auto;
+        align-items: center;
+        gap: 12px;
+        font-size: 14px;
+      }
+      .cat-swatch { width: 10px; height: 10px; border-radius: 50%; }
+      .cat-label { color: var(--text); }
+      .cat-hours { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+      /* States */
+      .loading, .error, .empty {
+        color: var(--text-dim);
+        font-size: 14px;
+        text-align: center;
+        padding: 20px 0;
+      }
+      .error { color: var(--red); }
+
+      footer {
+        text-align: center;
+        color: var(--text-faint);
+        font-size: 12px;
+        margin-top: 24px;
+      }
+
+      /* API key modal */
+      .modal-backdrop {
+        position: fixed; inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        display: none; align-items: center; justify-content: center;
+        z-index: 100; padding: 20px;
+      }
+      .modal-backdrop.show { display: flex; }
+      .modal {
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 28px;
+        max-width: 420px; width: 100%;
+      }
+      .modal h2 { font-size: 16px; margin-bottom: 8px; }
+      .modal p { color: var(--text-dim); font-size: 13px; margin-bottom: 16px; line-height: 1.5; }
+      .modal input {
+        width: 100%;
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 13px;
+        margin-bottom: 14px;
+      }
+      .modal input:focus { outline: none; border-color: var(--accent); }
+      .modal button {
+        width: 100%;
+        background: var(--accent);
+        color: #000;
+        border: none;
+        padding: 10px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 14px;
+      }
+      .modal button:hover { opacity: 0.9; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Calendar status</h1>
+        <button class="refresh-btn" id="refresh" title="Refresh">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+        </button>
+      </header>
+
+      <section class="card">
+        <div class="card-title">Right now</div>
+        <div id="status-body"><div class="loading">Loading…</div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">This week</div>
+        <div id="summary-body"><div class="loading">Loading…</div></div>
+      </section>
+
+      <footer id="footer">—</footer>
+    </div>
+
+    <div class="modal-backdrop" id="api-key-modal">
+      <div class="modal">
+        <h2>Enter API key</h2>
+        <p>Paste the <code>API_KEY</code> from your server's <code>.env</code> file. Stored locally in your browser.</p>
+        <input type="password" id="api-key-input" placeholder="Your API key" autocomplete="off" />
+        <button id="api-key-submit">Save</button>
+      </div>
+    </div>
+
+    <script>
+      const STORAGE_KEY = 'calendar-api-key';
+      const STATUS_REFRESH_MS = 30_000;
+      const SUMMARY_REFRESH_MS = 5 * 60_000;
+
+      const STATUS_COPY = {
+        red:    { label: 'In a meeting',  detail: (e) => e ? `<strong>${escapeHtml(e.summary)}</strong> · ${formatTime(e.start)}–${formatTime(e.end)} · ${e.attendeeCount} other${e.attendeeCount === 1 ? '' : 's'}` : '' },
+        yellow: { label: 'Focus time',    detail: (e) => e ? `<strong>${escapeHtml(e.summary)}</strong> · ${formatTime(e.start)}–${formatTime(e.end)}` : '' },
+        green:  { label: 'Free',          detail: () => 'No event right now' },
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function getApiKey() { return localStorage.getItem(STORAGE_KEY); }
+      function setApiKey(v) { localStorage.setItem(STORAGE_KEY, v); }
+      function clearApiKey() { localStorage.removeItem(STORAGE_KEY); }
+
+      function showKeyModal() {
+        $('api-key-modal').classList.add('show');
+        $('api-key-input').focus();
+      }
+      function hideKeyModal() { $('api-key-modal').classList.remove('show'); }
+
+      async function fetchJson(path) {
+        const key = getApiKey();
+        if (!key) { showKeyModal(); throw new Error('No API key'); }
+        const res = await fetch(path, { headers: { 'X-API-Key': key } });
+        if (res.status === 401) {
+          clearApiKey();
+          showKeyModal();
+          throw new Error('Invalid API key');
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      function formatTime(iso) {
+        return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+      function formatHours(h) {
+        const hrs = Math.floor(h);
+        const mins = Math.round((h - hrs) * 60);
+        if (hrs === 0) return `${mins}m`;
+        if (mins === 0) return `${hrs}h`;
+        return `${hrs}h ${mins}m`;
+      }
+      function formatDate(iso) {
+        return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' });
+      }
+
+      async function loadStatus() {
+        try {
+          const data = await fetchJson('/status');
+          const { status, event } = data;
+          const copy = STATUS_COPY[status];
+          $('status-body').innerHTML = `
+            <div class="status-row">
+              <div class="lights">
+                <div class="light red ${status === 'red' ? 'active' : ''}"></div>
+                <div class="light yellow ${status === 'yellow' ? 'active' : ''}"></div>
+                <div class="light green ${status === 'green' ? 'active' : ''}"></div>
+              </div>
+              <div class="status-text">
+                <div class="status-label ${status}">${copy.label}</div>
+                <div class="status-detail">${copy.detail(event)}</div>
+              </div>
+            </div>`;
+        } catch (err) {
+          if (err.message === 'No API key' || err.message === 'Invalid API key') return;
+          $('status-body').innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      async function loadSummary() {
+        try {
+          const data = await fetchJson('/summary/weekly');
+          const { weekStart, now, totalHours, categories } = data;
+          if (categories.length === 0) {
+            $('summary-body').innerHTML = `
+              <div class="summary-head">
+                <div class="summary-total">0h</div>
+                <div class="summary-range">${formatDate(weekStart)} – ${formatDate(now)}</div>
+              </div>
+              <div class="empty">No events logged this week yet</div>`;
+            return;
+          }
+          const totalMins = categories.reduce((s, x) => s + x.minutes, 0);
+          const bar = categories.map((c) => {
+            const pct = (c.minutes / totalMins) * 100;
+            return `<div style="background:${c.color};width:${pct}%" title="${escapeHtml(c.label)}"></div>`;
+          }).join('');
+          const rows = categories.map((c) => `<div class="cat-row">
+              <div class="cat-swatch" style="background:${c.color}"></div>
+              <div class="cat-label">${escapeHtml(c.label)}</div>
+              <div class="cat-hours">${formatHours(c.hours)}</div>
+            </div>`).join('');
+          $('summary-body').innerHTML = `
+            <div class="summary-head">
+              <div class="summary-total">${formatHours(totalHours)}</div>
+              <div class="summary-range">${formatDate(weekStart)} – ${formatDate(now)}</div>
+            </div>
+            <div class="stacked-bar">${bar}</div>
+            <div class="cat-list">${rows}</div>`;
+        } catch (err) {
+          if (err.message === 'No API key' || err.message === 'Invalid API key') return;
+          $('summary-body').innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      async function refreshAll() {
+        const btn = $('refresh');
+        btn.classList.add('spinning');
+        await Promise.all([loadStatus(), loadSummary()]);
+        $('footer').textContent = `Updated ${new Date().toLocaleTimeString()}`;
+        setTimeout(() => btn.classList.remove('spinning'), 400);
+      }
+
+      $('refresh').addEventListener('click', refreshAll);
+      $('api-key-submit').addEventListener('click', () => {
+        const v = $('api-key-input').value.trim();
+        if (v) { setApiKey(v); hideKeyModal(); refreshAll(); }
+      });
+      $('api-key-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') $('api-key-submit').click();
+      });
+
+      refreshAll();
+      setInterval(loadStatus, STATUS_REFRESH_MS);
+      setInterval(loadSummary, SUMMARY_REFRESH_MS);
+    </script>
+  </body>
+</html>

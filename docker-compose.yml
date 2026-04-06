@@ -1,0 +1,7 @@
+services:
+  calendar-api:
+    build: .
+    env_file: .env
+    ports:
+      - "3100:3100"
+    restart: unless-stopped
