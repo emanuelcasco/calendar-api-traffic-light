@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { config as loadEnv } from 'dotenv';
 import { z } from 'zod';
 
@@ -14,7 +12,6 @@ export type Config = {
   readonly host: string;
   readonly port: number;
   readonly timezone: string;
-  readonly categories: Readonly<Record<string, string>>;
 };
 
 const envSchema = z.object({
@@ -28,11 +25,9 @@ const envSchema = z.object({
   TIMEZONE: z.string().optional(),
 });
 
-const categoriesSchema = z.record(z.string(), z.string());
-
 /**
- * Read and validate environment variables + categories.json mapping.
- * Throws if any required env var is missing or categories.json is malformed.
+ * Read and validate environment variables.
+ * Throws if any required env var is missing.
  */
 export const loadConfig = (): Config => {
   const parsed = envSchema.safeParse(process.env);
@@ -42,13 +37,6 @@ export const loadConfig = (): Config => {
   }
 
   const env = parsed.data;
-  const categoriesPath = resolve(process.cwd(), 'categories.json');
-  const rawCategories = JSON.parse(readFileSync(categoriesPath, 'utf8')) as unknown;
-  const categoriesParsed = categoriesSchema.safeParse(rawCategories);
-  if (!categoriesParsed.success) {
-    throw new Error(`Invalid categories.json: expected { [colorId: string]: string }`);
-  }
-
   const timezone = env.TIMEZONE ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   return {
@@ -60,6 +48,5 @@ export const loadConfig = (): Config => {
     host: env.HOST,
     port: env.PORT,
     timezone,
-    categories: categoriesParsed.data,
   };
 };

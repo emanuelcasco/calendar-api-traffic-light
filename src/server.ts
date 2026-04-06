@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import { buildCalendarClientFromConfig } from './auth/google-client.js';
-import { fetchColorPalette } from './calendar/colors.js';
+import { buildCategoriesFromPalette, fetchColorPalette } from './calendar/colors.js';
 import { loadConfig } from './config.js';
 import apiKeyAuth from './plugins/api-key-auth.js';
 import { registerStatusRoute } from './routes/status.js';
@@ -12,6 +12,7 @@ const start = async (): Promise<void> => {
   const config = loadConfig();
   const calendar = buildCalendarClientFromConfig(config);
   const palette = await fetchColorPalette({ calendar, calendarId: config.calendarId });
+  const categories = buildCategoriesFromPalette(palette);
 
   const fastify = Fastify({ logger: true });
 
@@ -29,7 +30,7 @@ const start = async (): Promise<void> => {
     calendar,
     calendarId: config.calendarId,
     timezone: config.timezone,
-    categories: config.categories,
+    categories,
     palette,
   });
 

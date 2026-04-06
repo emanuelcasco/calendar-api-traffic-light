@@ -48,3 +48,17 @@ export const getColorFor = (palette: ColorPalette, colorId: string): ColorEntry 
   if (colorId === DEFAULT_COLOR_ID) return palette.calendarDefault;
   return palette.eventColors[colorId] ?? palette.calendarDefault;
 };
+
+/**
+ * Build a colorId → background-hex categories map from the API-fetched palette.
+ * Replaces the former static categories.json file.
+ */
+export const buildCategoriesFromPalette = (palette: ColorPalette): Readonly<Record<string, string>> => {
+  const categories: Record<string, string> = {
+    [DEFAULT_COLOR_ID]: palette.calendarDefault.background,
+  };
+  for (const [id, entry] of Object.entries(palette.eventColors)) {
+    categories[id] = entry.background;
+  }
+  return categories;
+};
