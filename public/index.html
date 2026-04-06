@@ -138,46 +138,6 @@
         margin-top: 24px;
       }
 
-      /* API key modal */
-      .modal-backdrop {
-        position: fixed; inset: 0;
-        background: rgba(0, 0, 0, 0.7);
-        display: none; align-items: center; justify-content: center;
-        z-index: 100; padding: 20px;
-      }
-      .modal-backdrop.show { display: flex; }
-      .modal {
-        background: var(--bg-card); border: 1px solid var(--border);
-        border-radius: var(--radius); padding: 28px;
-        max-width: 420px; width: 100%;
-      }
-      .modal h2 { font-size: 16px; margin-bottom: 8px; }
-      .modal p { color: var(--text-dim); font-size: 13px; margin-bottom: 16px; line-height: 1.5; }
-      .modal input {
-        width: 100%;
-        background: var(--bg-elev);
-        border: 1px solid var(--border);
-        color: var(--text);
-        padding: 10px 12px;
-        border-radius: 8px;
-        font-family: ui-monospace, SFMono-Regular, monospace;
-        font-size: 13px;
-        margin-bottom: 14px;
-      }
-      .modal input:focus { outline: none; border-color: var(--accent); }
-      .modal button {
-        width: 100%;
-        background: var(--accent);
-        color: #000;
-        border: none;
-        padding: 10px;
-        border-radius: 8px;
-        font-weight: 600;
-        cursor: pointer;
-        font-family: inherit;
-        font-size: 14px;
-      }
-      .modal button:hover { opacity: 0.9; }
     </style>
   </head>
   <body>
@@ -205,17 +165,7 @@
       <footer id="footer">—</footer>
     </div>
 
-    <div class="modal-backdrop" id="api-key-modal">
-      <div class="modal">
-        <h2>Enter API key</h2>
-        <p>Paste the <code>API_KEY</code> from your server's <code>.env</code> file. Stored locally in your browser.</p>
-        <input type="password" id="api-key-input" placeholder="Your API key" autocomplete="off" />
-        <button id="api-key-submit">Save</button>
-      </div>
-    </div>
-
     <script>
-      const STORAGE_KEY = 'calendar-api-key';
       const STATUS_REFRESH_MS = 30_000;
       const SUMMARY_REFRESH_MS = 5 * 60_000;
 
@@ -227,25 +177,8 @@
 
       const $ = (id) => document.getElementById(id);
 
-      function getApiKey() { return localStorage.getItem(STORAGE_KEY); }
-      function setApiKey(v) { localStorage.setItem(STORAGE_KEY, v); }
-      function clearApiKey() { localStorage.removeItem(STORAGE_KEY); }
-
-      function showKeyModal() {
-        $('api-key-modal').classList.add('show');
-        $('api-key-input').focus();
-      }
-      function hideKeyModal() { $('api-key-modal').classList.remove('show'); }
-
       async function fetchJson(path) {
-        const key = getApiKey();
-        if (!key) { showKeyModal(); throw new Error('No API key'); }
-        const res = await fetch(path, { headers: { 'X-API-Key': key } });
-        if (res.status === 401) {
-          clearApiKey();
-          showKeyModal();
-          throw new Error('Invalid API key');
-        }
+        const res = await fetch(path);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       }
@@ -286,7 +219,6 @@
               </div>
             </div>`;
         } catch (err) {
-          if (err.message === 'No API key' || err.message === 'Invalid API key') return;
           $('status-body').innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
         }
       }
@@ -322,7 +254,6 @@
             <div class="stacked-bar">${bar}</div>
             <div class="cat-list">${rows}</div>`;
         } catch (err) {
-          if (err.message === 'No API key' || err.message === 'Invalid API key') return;
           $('summary-body').innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
         }
       }
@@ -336,13 +267,6 @@
       }
 
       $('refresh').addEventListener('click', refreshAll);
-      $('api-key-submit').addEventListener('click', () => {
-        const v = $('api-key-input').value.trim();
-        if (v) { setApiKey(v); hideKeyModal(); refreshAll(); }
-      });
-      $('api-key-input').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') $('api-key-submit').click();
-      });
 
       refreshAll();
       setInterval(loadStatus, STATUS_REFRESH_MS);

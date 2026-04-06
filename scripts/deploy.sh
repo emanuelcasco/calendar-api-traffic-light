@@ -69,12 +69,16 @@ info "Checking Docker on remote..."
 ssh "$DEPLOY_HOST" "bash -lc 'docker info > /dev/null 2>&1'" || fail "Docker is not running on ${DEPLOY_HOST}."
 ok "Docker OK"
 
+# ── Local build ───────────────────────────────────────────────
+info "Building TypeScript locally..."
+(cd "${REPO_ROOT}" && npm run build) || fail "Local build failed."
+ok "Build OK"
+
 # ── Sync files ────────────────────────────────────────────────
 info "Syncing project to ${DEPLOY_HOST}:${DEPLOY_PATH}..."
 
 rsync -az --delete \
   --exclude node_modules \
-  --exclude dist \
   --exclude .DS_Store \
   --exclude .git \
   --exclude .env \
